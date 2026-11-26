@@ -1,0 +1,17 @@
+[Unit]
+Description=Two-player Ludo WebSocket service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/ludo
+ExecStart=/usr/bin/node /opt/ludo/server.js
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Restart=on-failure
+RestartSec=3
+User=ludo
+Group=ludo
+
+[Install]
+WantedBy=multi-user.target

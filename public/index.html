@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>多人传统飞行棋</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero"><div><p class="eyebrow">TRADITIONAL LUDO · MULTIPLAYER</p><h1>多人传统飞行棋</h1><p class="subtitle">2–4 人联机，每人选择一种或多种颜色。</p></div><div id="connectionBadge" class="connection offline">未连接</div></header>
+    <div id="resumeRequests" aria-live="polite"></div>
+    <section id="homeView" class="panel home-panel">
+      <div class="panel-heading"><span class="step">01</span><div><h2>进入对局</h2><p>创建房间后，把房间号发给好友。</p></div></div>
+      <div class="entry-grid">
+        <form id="createForm" class="entry-card">
+          <span class="card-label">新建房间</span><h3>我是房主</h3>
+          <input id="createName" maxlength="16" aria-label="房主昵称" placeholder="输入你的昵称" required>
+          <label for="capacity">房间人数</label><select id="capacity" aria-label="房间人数"><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option></select>
+          <button class="primary" type="submit" aria-label="创建房间">创建房间</button>
+        </form>
+        <form id="joinForm" class="entry-card">
+          <span class="card-label">加入房间</span><h3>我有邀请链接</h3>
+          <input id="joinName" maxlength="16" aria-label="加入者昵称" placeholder="输入你的昵称" required>
+          <input id="roomId" maxlength="6" aria-label="房间号" placeholder="输入 6 位房间号；或打开邀请链接" required>
+          <button class="secondary" type="submit" aria-label="加入对局">加入对局</button>
+          <div id="approvalWait" hidden><p role="status">已找到原席位，等待房主确认恢复。</p><button type="button" id="cancelApproval">取消请求</button></div>
+        </form>
+      </div>
+    </section>
+    <section id="lobbyView" class="panel hidden">
+      <div class="panel-heading lobby-heading"><div><span class="card-label">等待大厅</span><h2>房间 <strong id="lobbyRoomId"></strong></h2></div><button id="copyRoomButton" class="ghost" aria-label="复制邀请链接">复制邀请链接</button></div>
+      <p id="lobbyHint" class="hint" role="status"></p><div id="players" class="players-grid"></div>
+      <fieldset class="color-picker"><legend>我的颜色（可多选）</legend><div id="colorChoices"></div></fieldset>
+      <div class="lobby-actions"><button id="readyButton" class="primary" disabled>准备</button></div>
+    </section>
+    <section id="gameView" class="panel hidden">
+      <div class="board-stage"><div id="board" class="board" aria-label="飞行棋棋盘"></div></div>
+      <div class="game-controls">
+      <div class="game-topline"><div><span class="card-label">正在对战</span><h2>房间 <strong id="gameRoomId"></strong></h2></div><div id="turnBadge" class="turn-badge"></div><button type="button" id="fullscreenButton" class="ghost" aria-label="全屏">全屏</button></div>
+      <div id="gameMessage" class="game-message" role="status"></div>
+      <details class="rules-note">
+        <summary>帮助</summary>
+        <h3>怎么玩</h3>
+        <p><strong>起飞：</strong>轮到你时点「掷骰子」。掷出 5 或 6，可以让一架飞机出机库，也可以走棋盘上的飞机。</p>
+        <p><strong>走棋：</strong>只有一种走法时会自动走。有多种走法时，点亮边飞机；只想走一架，就点棋盘下方的「单走」。</p>
+        <p><strong>再掷一次：</strong>掷出 6 或撞飞敌机，都能再掷一次。同一回合两项都满足，也只奖励一次。</p>
+        <p><strong>获胜：</strong>把你所有颜色的飞机都送到终点就赢了。点数超过终点时，多出的步数要往回走。</p>
+        <details>
+          <summary>编队、撞机和跳格怎么算？</summary>
+          <p><strong>编队：</strong>同一公共格上的 2–8 架己方飞机可以一起走，其中至少一架要是当前颜色。点飞机会优先走包含它的已选编队，否则走能组成的最大队伍。</p>
+          <p><strong>撞机：</strong>落点的敌机不比你出动的飞机多，就能全部撞回机库。普通移动只看最终停格；遇到更多敌机，用剩余步数往回走，再遇阻就停。己方飞机不会挡路。</p>
+          <p><strong>跳 4 格：</strong>短跳时，起跳格和落点都算撞机，中间格不算。落点被挡就不跳。混色编队落在你拥有的任一颜色格上，可跳 4 格，但不连跳、不走虚线；要进终点航道，先拆队。</p>
+          <p><strong>飞虚线：</strong>起点、交点和终点分别比较敌我架数。交点或终点被挡，就不走虚线；之前已跳的 4 格仍然算数。</p>
+        </details>
+        <p><button type="button" id="soundToggleButton" class="ghost" aria-label="本机静音" aria-pressed="false">本机静音：关</button></p>
+        <p><label for="soundVolume">音效音量</label>
+          <input id="soundVolume" type="range" min="0" max="300" step="5" value="100">
+          <output id="volumeLevel" for="soundVolume">100%</output>
+        </p>
+        <p><label for="dieTone" id="dieToneLabel">掷骰音色</label>
+          <select id="dieTone" aria-labelledby="dieToneLabel">
+            <option value="hard">清脆硬骰（默认）</option>
+            <option value="wood">木骰</option>
+            <option value="metal">金属</option>
+            <option value="pad">软垫</option>
+          </select>
+          <button type="button" id="previewDie" class="ghost" aria-label="试听掷骰音色">试听</button>
+        </p>
+        <button type="button" id="resetAllButton" class="danger" hidden disabled>重置所有</button>
+        <button type="button" id="surrenderButton" class="danger" disabled>投降</button>
+      </details>
+      <div class="game-footer"><div id="diceResult" class="dice-result" aria-live="polite">等待掷骰子</div><button id="rollButton" class="primary roll-button" aria-label="掷骰子" disabled>掷骰子</button></div>
+      <div id="planeChoices" class="plane-choices"></div>
+      </div>
+    </section>
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+  <script src="/board.js"></script><script type="module" src="/app.js"></script>
+</body>
+</html>

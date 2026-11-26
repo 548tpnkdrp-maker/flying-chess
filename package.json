@@ -1,0 +1,14 @@
+{
+  "name": "two-player-ludo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "异地双人飞行棋 MVP",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js && node --check public/board.js && node --check public/game-rules.js && node --check public/firebase-config.js && node --check public/firebase-room.js",
+    "test": "npm run check"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
